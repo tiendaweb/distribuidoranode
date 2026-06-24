@@ -2,7 +2,7 @@ import type {
   Product, Client, Order, Invoice, Slide, UploadedImage, PriceList, ChangeLogEntry, BootstrapData,
 } from '@distribuidora/shared';
 import { create } from 'zustand';
-import { apiFetch } from './api';
+import { apiFetch } from '@/lib/api';
 
 interface AppState {
   loaded: boolean;
