@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+.git
+.env
+*.md
+PLAN*
+uploads
+docker-compose*.yml

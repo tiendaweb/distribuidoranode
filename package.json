@@ -14,7 +14,12 @@
     "test": "npm run test -w backend",
     "backup": "npm run backup -w backend",
     "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "docker:build": "docker compose build",
+    "docker:logs": "docker compose logs -f",
+    "docker:restart": "docker compose restart",
+    "docker:prod": "docker compose up -d --build",
+    "docker:reset": "docker compose down -v && docker compose up -d --build"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
