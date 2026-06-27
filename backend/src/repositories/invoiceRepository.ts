@@ -3,7 +3,7 @@ import { InvoiceModel, InvoiceTombstoneModel } from '../models';
 import { generateId } from '../seeders';
 
 function toInvoice(doc: { entityId: string; data: Record<string, unknown> }): Invoice {
-  return { ...(doc.data as Invoice), id: doc.entityId };
+  return { ...(doc.data as unknown as Invoice), id: doc.entityId };
 }
 
 export class InvoiceRepository {

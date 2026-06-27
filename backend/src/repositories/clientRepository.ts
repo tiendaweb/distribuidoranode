@@ -4,7 +4,7 @@ import { mergeStringFields } from '../utils/merge';
 import { generateId } from '../seeders';
 
 function toClient(doc: { entityId: string; data: Record<string, unknown> }): Client {
-  return { ...(doc.data as Client), id: doc.entityId };
+  return { ...(doc.data as unknown as Client), id: doc.entityId };
 }
 
 export class ClientRepository {

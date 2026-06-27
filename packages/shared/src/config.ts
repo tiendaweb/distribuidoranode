@@ -25,6 +25,16 @@ export const APP_CONFIG = {
   DEFAULT_ADMIN_PASSWORD: 'admin@ladistribuidora.com',
 } as const;
 
+// Alícuotas de IVA configurables por producto.
+export const VAT_RATES: { value: number; label: string }[] = [
+  { value: 21,   label: '21%' },
+  { value: 10.5, label: '10,5%' },
+  { value: 0,    label: 'Exento' },
+];
+
+// Condición fiscal del emisor (determina qué comprobantes puede emitir).
+export const EMISOR_CONDITIONS = ['Responsable Inscripto', 'Monotributista', 'Exento'] as const;
+
 export function formatPrice(n: number | string | null | undefined): string {
   return '$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

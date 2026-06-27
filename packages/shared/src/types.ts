@@ -13,6 +13,8 @@ export interface Product {
   stock: number;
   sku?: string;
   position?: number;
+  vat_rate?: number;
+  vatRate?: number;
 }
 
 export interface Client {
@@ -37,6 +39,7 @@ export interface OrderItem {
   qty: number;
   price: number;
   sale?: number;
+  vatRate?: number;
 }
 
 export interface Order {
@@ -59,6 +62,7 @@ export interface InvoiceItem {
   qty: number;
   price: number;
   sale?: number;
+  vatRate?: number;
 }
 
 export interface Invoice {
@@ -82,6 +86,8 @@ export interface Invoice {
   afipRespuesta?: string;
   afip_punto_venta?: number;
   afipPuntoVenta?: number;
+  qr_url?: string;
+  qrUrl?: string;
 }
 
 export interface Slide {
@@ -141,6 +147,9 @@ export interface AfipConfig {
   razonSocial?: string;
   tipo_contribuyente?: string;
   tipoContribuyente?: string;
+  // Letras de comprobante habilitadas para emitir ('a' | 'b' | 'c'). Default efectivo ['c'].
+  comprobantes_habilitados?: string[];
+  comprobantesHabilitados?: string[];
   punto_venta?: number;
   puntoVenta?: number;
   entorno?: string;
@@ -149,6 +158,14 @@ export interface AfipConfig {
   certificado?: string;
   clave_privada?: string;
   clavePrivada?: string;
+  // Certificado de PRODUCCIÓN (separado del de homologación, que usa los campos de arriba).
+  certificado_prod?: string;
+  certificadoProd?: string;
+  clave_privada_prod?: string;
+  clavePrivadaProd?: string;
+  // CSR de producción generado (público) — se muestra en el admin para copiar y subir a AFIP.
+  csr_prod?: string;
+  csrProd?: string;
   habilitado?: boolean | number;
   iibb?: string;
   inicio_actividades?: string;

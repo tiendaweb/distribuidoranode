@@ -2,7 +2,7 @@ import type { PriceList } from '@distribuidora/shared';
 import { PriceListModel, getNextId } from '../models';
 
 function toPriceList(doc: { entityId: number; data: Record<string, unknown> }): PriceList {
-  const data = doc.data as PriceList;
+  const data = doc.data as unknown as PriceList;
   const overrides = data.overrides;
   return {
     ...data,

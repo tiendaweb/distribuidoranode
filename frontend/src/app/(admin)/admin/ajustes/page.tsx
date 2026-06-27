@@ -101,13 +101,14 @@ export default function AjustesPage() {
   // Export data
   const exportData = async () => {
     try {
-      const [products, clients, orders, invoices] = await Promise.all([
+      const [products, clients, orders, invoices, price_lists] = await Promise.all([
         apiFetch('/products'),
         apiFetch('/clients'),
         apiFetch('/orders'),
         apiFetch('/invoices'),
+        apiFetch('/price-lists'),
       ]);
-      const data = { products, clients, orders, invoices, exportDate: new Date().toISOString() };
+      const data = { products, clients, orders, invoices, price_lists, exportDate: new Date().toISOString() };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -118,6 +119,37 @@ export default function AjustesPage() {
       setToast('Datos exportados');
     } catch (e) {
       setToast('Error al exportar');
+    }
+  };
+
+  // Import data
+  const [importing, setImporting] = useState(false);
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!confirm('¿Importar datos? Esto agregará/actualizará registros sin borrar los existentes.')) {
+      e.target.value = '';
+      return;
+    }
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const payload: Record<string, unknown> = {};
+      if (Array.isArray(data.products) && data.products.length) payload.products = data.products;
+      if (Array.isArray(data.clients) && data.clients.length) payload.clients = data.clients;
+      if (Array.isArray(data.orders) && data.orders.length) payload.orders = data.orders;
+      if (Array.isArray(data.invoices) && data.invoices.length) payload.invoices = data.invoices;
+      if (Array.isArray(data.price_lists) && data.price_lists.length) payload.price_lists = data.price_lists;
+      await apiFetch('/state', { method: 'PUT', body: JSON.stringify(payload) });
+      await persistData({ skipCatalog: false });
+      const counts = Object.entries(payload).map(([k, v]) => `${(v as unknown[]).length} ${k}`).join(', ');
+      setToast(`Importado: ${counts}`);
+    } catch (err) {
+      setToast('Error al importar: ' + (err instanceof Error ? err.message : 'archivo inválido'));
+    } finally {
+      setImporting(false);
+      e.target.value = '';
     }
   };
 
@@ -242,14 +274,37 @@ export default function AjustesPage() {
         )}
 
         {tab === 'datos' && (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-800">
               <i className="fa-solid fa-info-circle mr-2" />
-              La exportación descarga un JSON con todos los datos (productos, clientes, pedidos e invoices).
+              Exportá e importá todos los datos: productos, clientes, pedidos, facturas y listas de precios.
+              La importación es <strong>aditiva</strong> — nunca borra registros existentes.
             </div>
-            <button onClick={exportData} className="btn-primary">
-              <i className="fa-solid fa-download mr-2" />Exportar datos (JSON)
-            </button>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="border rounded-xl p-4 space-y-2">
+                <h3 className="font-semibold text-sm">Exportar</h3>
+                <p className="text-xs text-gray-500">Descarga un archivo JSON con todos los datos actuales.</p>
+                <button onClick={exportData} className="btn-primary text-sm w-full">
+                  <i className="fa-solid fa-download mr-2" />Exportar datos (JSON)
+                </button>
+              </div>
+
+              <div className="border rounded-xl p-4 space-y-2">
+                <h3 className="font-semibold text-sm">Importar</h3>
+                <p className="text-xs text-gray-500">Importa datos desde un JSON exportado previamente (o desde el sistema PHP).</p>
+                <label className={`btn-secondary text-sm w-full cursor-pointer flex items-center justify-center gap-2 ${importing ? 'opacity-50 pointer-events-none' : ''}`}>
+                  <i className="fa-solid fa-upload mr-1" />
+                  {importing ? 'Importando...' : 'Importar datos (JSON)'}
+                  <input type="file" accept=".json,application/json" className="hidden" onChange={handleImport} disabled={importing} />
+                </label>
+              </div>
+            </div>
+
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800">
+              <strong>Formato esperado del JSON:</strong> el archivo debe contener claves <code>products</code>, <code>clients</code>, <code>orders</code>, <code>invoices</code> y/o <code>price_lists</code> como arrays.
+              Compatible con los exports de esta aplicación y con backups del sistema PHP anterior.
+            </div>
           </div>
         )}
       </div>

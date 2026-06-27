@@ -27,6 +27,7 @@ export interface PdfItem {
   name: string;
   qty: number;
   price: number;
+  vatRate?: number;
 }
 
 export interface PdfInvoiceData {
@@ -103,6 +104,7 @@ export async function generateInvoicePDF(
     cuit:      company.cuit ?? null,
     iibb:      company.iibb ?? null,
     inicioAct: company.inicio_actividades ?? null,
+    cond:      company.tipo_contribuyente ?? null,
   };
 
   // Número de comprobante
@@ -119,8 +121,20 @@ export async function generateInvoicePDF(
   }
 
   const showNetPrices = docType === 'a';
-  const netAmount     = typeInfo.showIva ? total / 1.21 : total;
-  const ivaAmount     = typeInfo.showIva ? total - netAmount : 0;
+  // Factura A: precios netos. Neto = Σ(precio*cant); IVA discriminado por alícuota del ítem.
+  const vatByRate: Record<number, number> = {};
+  let netFromItems = 0;
+  for (const it of items) {
+    const base = it.price * it.qty;
+    netFromItems += base;
+    const rate = it.vatRate ?? 21;
+    if (rate > 0) vatByRate[rate] = (vatByRate[rate] ?? 0) + base * rate / 100;
+  }
+  const ivaFromItems = Object.values(vatByRate).reduce((s, v) => s + v, 0);
+  const netAmount = typeInfo.showIva ? netFromItems : total;
+  const ivaAmount = typeInfo.showIva ? ivaFromItems : 0;
+  // Alícuotas presentes (para discriminar). Si no hay info por ítem, cae a 21%.
+  const vatRatesPresent = Object.keys(vatByRate).map(Number).sort((a, b) => b - a);
 
   let qrImgData: string | null = null;
   if (qrUrl) {
@@ -153,6 +167,7 @@ export async function generateInvoicePDF(
 
     const row2 = [];
     if (co.cuit) row2.push(`CUIT: ${co.cuit}`);
+    if (co.cond) row2.push(`IVA: ${co.cond}`);
     if (row2.length) { doc.setFontSize(6); doc.text(row2.join('  |  '), lM + 3, oY + 18.5); }
 
     const row3 = [];
@@ -245,11 +260,19 @@ export async function generateInvoicePDF(
     if (typeInfo.showIva) {
       doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5);
       doc.text('NETO GRAVADO:', 140, oY + 102.5); doc.text(fmt(netAmount), stX, oY + 102.5);
-      doc.text('IVA 21%:',      140, oY + 105);   doc.text(fmt(ivaAmount), stX, oY + 105);
+      // Discriminar IVA por alícuota (21%, 10,5%, …). Si no hay detalle, mostrar el total de IVA.
+      let ivaY = oY + 105;
+      const rates = vatRatesPresent.length ? vatRatesPresent : [21];
+      for (const r of rates) {
+        const amount = vatByRate[r] ?? ivaAmount;
+        const label = `IVA ${String(r).replace('.', ',')}%:`;
+        doc.text(label, 140, ivaY); doc.text(fmt(amount), stX, ivaY);
+        ivaY += 2.5;
+      }
       doc.setLineWidth(0.2);
-      doc.line(138, oY + 106.2, rEdge, oY + 106.2);
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-      doc.text(`TOTAL: ${fmt(total)}`, 105, oY + 108.5, { align: 'center' });
+      doc.line(138, ivaY - 0.8, rEdge, ivaY - 0.8);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+      doc.text(`TOTAL: ${fmt(total)}`, 105, ivaY + 1.5, { align: 'center' });
     } else {
       doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
       doc.text(`TOTAL: ${fmt(total)}`, 105, oY + 105.5, { align: 'center' });

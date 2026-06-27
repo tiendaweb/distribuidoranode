@@ -43,7 +43,9 @@ interface AppState {
   saveClient: (c: Client) => Promise<void>;
   deleteClient: (id: string) => Promise<void>;
   saveOrder: (o: Order) => Promise<void>;
+  deleteOrder: (id: string) => Promise<void>;
   saveInvoice: (i: Invoice) => Promise<void>;
+  deleteInvoice: (id: string) => Promise<void>;
   addChangeLog: (entry: ChangeLogEntry) => void;
   setProducts: (p: Product[]) => void;
   setClients: (c: Client[]) => void;
@@ -232,6 +234,18 @@ export const useAppStore = create<AppState>((set, get) => ({
         ? s.adminInvoices.map((x) => x.id === saved.id ? saved : x)
         : [saved, ...s.adminInvoices],
     }));
+    await get().persistData();
+  },
+
+  deleteOrder: async (id) => {
+    await apiFetch(`/orders/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    set((s) => ({ adminOrders: s.adminOrders.filter((x) => x.id !== id) }));
+    await get().persistData();
+  },
+
+  deleteInvoice: async (id) => {
+    await apiFetch(`/invoices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    set((s) => ({ adminInvoices: s.adminInvoices.filter((x) => x.id !== id) }));
     await get().persistData();
   },
 

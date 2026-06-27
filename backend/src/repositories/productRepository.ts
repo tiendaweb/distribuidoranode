@@ -4,7 +4,7 @@ import { mergeStringFields } from '../utils/merge';
 import { generateId } from '../seeders';
 
 function toProduct(doc: { entityId: string; data: Record<string, unknown> }): Product {
-  return { ...(doc.data as Product), id: doc.entityId };
+  return { ...(doc.data as unknown as Product), id: doc.entityId };
 }
 
 export class ProductRepository {
