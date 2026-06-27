@@ -152,6 +152,28 @@ const afipConfigSchema = new Schema<IAfipConfigDoc>(
 
 export const AfipConfigModel = mongoose.model<IAfipConfigDoc>('AfipConfig', afipConfigSchema);
 
+export interface IAfipTicketDoc extends Document {
+  key: string;         // `${cuit}:${environment}`
+  token: string;
+  sign: string;
+  generationTime: Date;
+  expirationTime: Date;
+}
+
+const afipTicketSchema = new Schema<IAfipTicketDoc>(
+  {
+    key:            { type: String, required: true, unique: true },
+    token:          { type: String, required: true },
+    sign:           { type: String, required: true },
+    generationTime: { type: Date, required: true },
+    expirationTime: { type: Date, required: true },
+  },
+  { timestamps: true }
+);
+afipTicketSchema.index({ expirationTime: 1 }, { expireAfterSeconds: 0 });
+
+export const AfipTicketModel = mongoose.model<IAfipTicketDoc>('AfipTicket', afipTicketSchema);
+
 export interface ITombstoneDoc extends Document {
   entityId: string;
 }

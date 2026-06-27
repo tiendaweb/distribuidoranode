@@ -3,11 +3,12 @@
 import { useState, useMemo } from 'react';
 import { useAppStore } from '@/store/appStore';
 import { formatPrice, APP_CONFIG } from '@/lib/config';
+import { VAT_RATES } from '@distribuidora/shared';
 import type { Product } from '@distribuidora/shared';
 
 const EMPTY: Omit<Product, 'id'> = {
   name: '', short: '', desc: '', price: 0, sale: 0,
-  cat: 'pastas', badge: '', img: '', cost: 0, margin: 0, stock: 0,
+  cat: 'pastas', badge: '', img: '', cost: 0, margin: 0, stock: 0, vat_rate: 21,
 };
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
@@ -71,6 +72,13 @@ function ProductForm({ initial, onSave, onCancel, saving }: {
         <div>
           <label className="block text-sm font-medium mb-1">Stock</label>
           <input type="number" min="0" className="input-field" value={form.stock ?? 0} onChange={(e) => set('stock', Number(e.target.value))} />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">Alícuota IVA</label>
+          <select className="input-field" value={form.vat_rate ?? 21} onChange={(e) => set('vat_rate', Number(e.target.value))}>
+            {VAT_RATES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </select>
+          <p className="text-xs text-gray-400 mt-1">Se usa al facturar A/B. Default 21%.</p>
         </div>
         <div className="md:col-span-2">
           <label className="block text-sm font-medium mb-1">URL imagen</label>

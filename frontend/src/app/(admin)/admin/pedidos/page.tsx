@@ -3,7 +3,9 @@
 import { useState, useMemo } from 'react';
 import { useAppStore } from '@/store/appStore';
 import { formatPrice } from '@/lib/config';
-import type { Order } from '@distribuidora/shared';
+import { generateInvoicePDF } from '@/lib/pdf';
+import { afipDocLetter } from '@distribuidora/shared';
+import type { Order, Invoice } from '@distribuidora/shared';
 
 const STATUS_LABELS: Record<string, string> = {
   pending: 'Pendiente',
@@ -22,10 +24,12 @@ const SOURCE_LABELS: Record<string, string> = {
   pos: 'POS / Caja',
 };
 
-function OrderDetail({ order, onClose, onStatusChange }: {
+function OrderDetail({ order, onClose, onStatusChange, hasInvoice, onDownloadInvoice }: {
   order: Order;
   onClose: () => void;
   onStatusChange: (status: string) => void;
+  hasInvoice: boolean;
+  onDownloadInvoice: () => void;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -88,8 +92,13 @@ function OrderDetail({ order, onClose, onStatusChange }: {
             </div>
           </div>
         </div>
-        <div className="p-4 border-t">
-          <button onClick={onClose} className="btn-secondary w-full">Cerrar</button>
+        <div className="p-4 border-t flex gap-2">
+          {hasInvoice && (
+            <button onClick={onDownloadInvoice} className="btn-primary flex-1 flex items-center justify-center gap-2">
+              <i className="fa-solid fa-file-invoice-dollar" />Descargar factura
+            </button>
+          )}
+          <button onClick={onClose} className="btn-secondary flex-1">Cerrar</button>
         </div>
       </div>
     </div>
@@ -98,8 +107,36 @@ function OrderDetail({ order, onClose, onStatusChange }: {
 
 export default function PedidosPage() {
   const orders = useAppStore((s) => s.adminOrders);
+  const invoices = useAppStore((s) => s.adminInvoices);
+  const clients = useAppStore((s) => s.clients);
   const saveOrder = useAppStore((s) => s.saveOrder);
   const setToast = useAppStore((s) => s.setToast);
+
+  const invoiceForOrder = (order: Order): Invoice | undefined =>
+    invoices.find((i) => i.id === order.invoiceId || i.orderId === order.id);
+
+  const downloadInvoice = async (order: Order) => {
+    const inv = invoiceForOrder(order);
+    if (!inv) { setToast('Este pedido no tiene factura asociada'); return; }
+    const letter = afipDocLetter(inv.docType ?? inv.doc_type) ?? 'x';
+    const client = clients.find((c) => c.id === inv.clientId);
+    const pdfItems = (inv.items ?? []).map((it) => ({ name: it.name, qty: it.qty, price: it.price, vatRate: it.vatRate }));
+    await generateInvoicePDF(
+      { name: client?.name ?? inv.client ?? 'Consumidor Final', address: client?.address, cuit: client?.cuit, tax: client?.tax },
+      letter,
+      pdfItems,
+      inv.total,
+      inv.id,
+      inv.orderNumber ?? null,
+      inv.cae ? {
+        cae: inv.cae,
+        cae_vencimiento: inv.caeVencimiento ?? inv.cae_vencimiento,
+        afip_numero: inv.afipNumero ?? inv.afip_numero,
+        afip_punto_venta: inv.afipPuntoVenta ?? inv.afip_punto_venta,
+        qr_data: inv.qrUrl ?? inv.qr_url,
+      } : null
+    );
+  };
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -216,9 +253,16 @@ export default function PedidosPage() {
                     </span>
                   </td>
                   <td>
-                    <button type="button" className="text-blue-600 hover:underline text-sm" onClick={(e) => { e.stopPropagation(); setDetail(o); }}>
-                      <i className="fa-solid fa-eye" />
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button type="button" className="text-blue-600 hover:underline text-sm" title="Ver detalle" onClick={(e) => { e.stopPropagation(); setDetail(o); }}>
+                        <i className="fa-solid fa-eye" />
+                      </button>
+                      {invoiceForOrder(o) && (
+                        <button type="button" className="text-indigo-600 hover:underline text-sm" title="Descargar factura" onClick={(e) => { e.stopPropagation(); downloadInvoice(o); }}>
+                          <i className="fa-solid fa-file-invoice-dollar" />
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -228,7 +272,13 @@ export default function PedidosPage() {
       </div>
 
       {detail && (
-        <OrderDetail order={detail} onClose={() => setDetail(null)} onStatusChange={handleStatusChange} />
+        <OrderDetail
+          order={detail}
+          onClose={() => setDetail(null)}
+          onStatusChange={handleStatusChange}
+          hasInvoice={!!invoiceForOrder(detail)}
+          onDownloadInvoice={() => downloadInvoice(detail)}
+        />
       )}
     </div>
   );

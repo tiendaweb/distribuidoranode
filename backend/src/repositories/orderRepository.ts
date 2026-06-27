@@ -4,7 +4,7 @@ import { generateId } from '../seeders';
 import { ClientRepository } from './clientRepository';
 
 function toOrder(doc: { entityId: string; data: Record<string, unknown> }): Order {
-  return { ...(doc.data as Order), id: doc.entityId };
+  return { ...(doc.data as unknown as Order), id: doc.entityId };
 }
 
 export class OrderRepository {

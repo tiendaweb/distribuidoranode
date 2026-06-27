@@ -196,8 +196,26 @@ apiRouter.post('/afip/test', requireAdmin, async (_req, res) => {
   res.json(await afipService.testConnection());
 });
 
+apiRouter.post('/afip/test-credentials', requireAdmin, async (_req, res) => {
+  res.json(await afipService.testConnectionWithCredentials());
+});
+
+apiRouter.post('/afip/cert-info', requireAdmin, async (req, res) => {
+  const cert = typeof req.body?.cert === 'string' ? req.body.cert : undefined;
+  res.json(await afipService.inspectCert(cert));
+});
+
+apiRouter.get('/afip/puntos-venta', requireAdmin, async (_req, res) => {
+  try {
+    const puntos = await afipService.getPointsOfSale();
+    res.json(puntos);
+  } catch (e) {
+    res.status(422).json({ error: e instanceof Error ? e.message : String(e) });
+  }
+});
+
 apiRouter.post('/afip/autorizar/:invoiceId', requireAdmin, async (req, res) => {
-  const invoice = await invoiceRepo.find(req.params.invoiceId);
+  const invoice = await invoiceRepo.find(String(req.params.invoiceId));
   if (!invoice) {
     res.status(404).json({ error: 'Factura no encontrada' });
     return;
@@ -208,7 +226,7 @@ apiRouter.post('/afip/autorizar/:invoiceId', requireAdmin, async (req, res) => {
 
   try {
     const afipData = await afipService.authorizeInvoice(invoice, client);
-    const updated = await invoiceRepo.saveAfipData(req.params.invoiceId, afipData);
+    const updated = await invoiceRepo.saveAfipData(String(req.params.invoiceId), afipData);
     res.json(updated);
   } catch (e) {
     res.status(422).json({ error: e instanceof Error ? e.message : String(e) });
@@ -292,10 +310,10 @@ for (const entity of ['products', 'clients', 'orders', 'invoices', 'slides'] as 
       return;
     }
     if (entity === 'slides') await slideRepo.delete(Number(req.params.id));
-    else if (entity === 'products') await productRepo.delete(req.params.id);
-    else if (entity === 'clients') await clientRepo.delete(req.params.id);
-    else if (entity === 'orders') await orderRepo.delete(req.params.id);
-    else await invoiceRepo.delete(req.params.id);
+    else if (entity === 'products') await productRepo.delete(String(req.params.id));
+    else if (entity === 'clients') await clientRepo.delete(String(req.params.id));
+    else if (entity === 'orders') await orderRepo.delete(String(req.params.id));
+    else await invoiceRepo.delete(String(req.params.id));
     res.json({ ok: true });
   });
 }

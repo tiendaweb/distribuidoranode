@@ -2,7 +2,7 @@ import type { UploadedImage } from '@distribuidora/shared';
 import { UploadedImageModel, getNextId } from '../models';
 
 function toImage(doc: { entityId: number; data: Record<string, unknown> }): UploadedImage {
-  return { ...(doc.data as UploadedImage), id: doc.entityId };
+  return { ...(doc.data as unknown as UploadedImage), id: doc.entityId };
 }
 
 export class ImageRepository {
@@ -21,7 +21,7 @@ export class ImageRepository {
   async delete(id: number): Promise<string | null> {
     const doc = await UploadedImageModel.findOne({ entityId: id });
     if (!doc) return null;
-    const filename = String((doc.data as UploadedImage).filename ?? '');
+    const filename = String((doc.data as unknown as UploadedImage).filename ?? '');
     await UploadedImageModel.deleteOne({ entityId: id });
     return filename;
   }

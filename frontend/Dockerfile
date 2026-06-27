@@ -18,6 +18,7 @@ RUN npm run build -w packages/shared
 
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_OPTIONS=--max-old-space-size=3072
 
 RUN npm run build -w frontend
 
@@ -32,7 +33,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Next.js standalone output (set in next.config)
 COPY --from=builder /app/frontend/.next/standalone ./
 COPY --from=builder /app/frontend/.next/static ./frontend/.next/static
-COPY --from=builder /app/frontend/public ./frontend/public
+COPY --from=builder /app/frontend/public* ./frontend/public/
 
 EXPOSE 3000
 

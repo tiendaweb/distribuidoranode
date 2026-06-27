@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 
 const navItems = [
-  { key: 'facturacion', label: 'Facturación', href: '/admin', match: ['facturacion'], icon: 'fa-receipt' },
+  { key: 'facturacion', label: 'Facturación', href: '/admin/facturacion', match: ['facturacion'], icon: 'fa-receipt' },
   { key: 'pedidos', label: 'Pedidos', href: '/admin/pedidos', match: ['pedidos'], icon: 'fa-box-open' },
   { key: 'venta-diaria', label: 'Venta Diaria', href: '/admin/venta-diaria', match: ['venta-diaria'], icon: 'fa-calendar-day' },
   { key: 'listas-precios', label: 'Precios', href: '/admin/listas-precios', match: ['listas-precios'], icon: 'fa-tags' },
@@ -17,7 +17,7 @@ const navItems = [
   { key: 'historial', label: 'Historial', href: '/admin/historial', match: ['historial'], icon: 'fa-history' },
   { key: 'reportes', label: 'Reportes', href: '/admin/reportes', match: ['reportes'], icon: 'fa-chart-line' },
   { key: 'ajustes', label: 'Ajustes', href: '/admin/ajustes', match: ['ajustes'], icon: 'fa-gear' },
-  { key: 'afip', label: 'AFIP/ARCA', href: '/admin/afip', match: ['afip'], icon: 'fa-file-invoice' },
+  { key: 'arca', label: 'ARCA', href: '/admin/arca', match: ['arca', 'afip'], icon: 'fa-file-invoice' },
 ];
 
 export function AdminNav({ activeTab }: { activeTab: string }) {

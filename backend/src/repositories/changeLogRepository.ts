@@ -3,7 +3,7 @@ import { ChangeLogModel } from '../models';
 import { generateId } from '../seeders';
 
 function toEntry(doc: { entityId: string; data: Record<string, unknown> }): ChangeLogEntry {
-  return { ...(doc.data as ChangeLogEntry), id: doc.entityId };
+  return { ...(doc.data as unknown as ChangeLogEntry), id: doc.entityId };
 }
 
 export class ChangeLogRepository {
